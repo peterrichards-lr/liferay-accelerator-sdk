@@ -429,10 +429,28 @@ const sanitizedERC = (str) =>
     .replace(/_+/g, '_')
     .replace(/^_|_$/g, '');
 
+/**
+ * A Liferay import task id as a path segment and a stored key. SQLite binds a
+ * JS number as a REAL, and a TEXT column then keeps `102` as `"102.0"`, which
+ * Liferay rejects with a 404 (#321). Anything that is not an integral id is
+ * returned as given.
+ */
+function normalizeImportTaskId(id) {
+  if (typeof id === 'number') {
+    return Number.isInteger(id) ? String(id) : id;
+  }
+  if (typeof id === 'string') {
+    const match = /^\s*(\d+)(?:\.0+)?\s*$/.exec(id);
+    return match ? match[1] : id;
+  }
+  return id;
+}
+
 module.exports = {
   bufferToDataUrl,
   buildConfigAndOptions,
   maskMiddle,
+  normalizeImportTaskId,
   parseBatchStatuses,
   parseMaybeJSON,
   redactUrl,

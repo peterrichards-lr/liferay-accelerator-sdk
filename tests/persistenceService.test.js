@@ -96,6 +96,59 @@ describe('PersistenceService', () => {
     expect(batch.processed_count).toBe(5);
   });
 
+  describe('import task id storage (#321)', () => {
+    beforeEach(async () => {
+      await persistence.createSession({
+        sessionId: 'test-session',
+        flowType: 'products',
+        status: 'STARTED',
+      });
+      await persistence.createBatch({
+        erc: 'batch-1',
+        sessionId: 'test-session',
+        stepKey: 'create-products',
+        status: 'PREPARED',
+      });
+    });
+
+    it('stores a numeric import task id as an integer string', async () => {
+      await persistence.updateBatch('batch-1', { downstreamBatchId: 102 });
+
+      const batch = await persistence.getBatch('batch-1');
+      expect(batch.downstream_batch_id).toBe('102');
+    });
+
+    it('keeps a non-numeric id as given', async () => {
+      await persistence.updateBatch('batch-1', {
+        downstreamBatchId: 'simulated-batch',
+      });
+
+      const batch = await persistence.getBatch('batch-1');
+      expect(batch.downstream_batch_id).toBe('simulated-batch');
+    });
+
+    it.each([102, '102', '102.0'])(
+      'finds the batch by downstream id %j',
+      async (id) => {
+        await persistence.updateBatch('batch-1', { downstreamBatchId: 102 });
+
+        const batch = await persistence.getBatchByDownstreamId(id);
+        expect(batch?.erc).toBe('batch-1');
+      }
+    );
+
+    it('finds a row stored before the fix as "102.0"', async () => {
+      await persistence._run(
+        'UPDATE workflow_batches SET downstream_batch_id = ? WHERE erc = ?',
+        '102.0',
+        'batch-1'
+      );
+
+      const batch = await persistence.getBatchByDownstreamId('102');
+      expect(batch?.erc).toBe('batch-1');
+    });
+  });
+
   it('should verify dependency readiness', async () => {
     const sessionId = 'test-session';
     await persistence.createSession({

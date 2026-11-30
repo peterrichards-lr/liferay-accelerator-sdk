@@ -230,6 +230,38 @@ describe('LiferayRestService', () => {
     });
   });
 
+  describe('import task id in the path (#321)', () => {
+    const ids = [102, '102', '102.0'];
+
+    it.each(ids)(
+      'getImportTask requests /import-task/102 for %j',
+      async (id) => {
+        restService.httpCore._get = vi.fn().mockResolvedValue({});
+
+        await restService.getImportTask(config, id);
+
+        expect(restService.httpCore._get.mock.calls[0][1]).toMatch(
+          /\/import-task\/102$/
+        );
+      }
+    );
+
+    it.each(ids)(
+      'getImportTaskFailedItemReport requests /import-task/102/ for %j',
+      async (id) => {
+        restService.httpCore._get = vi
+          .fn()
+          .mockResolvedValue('externalReferenceCode,errorMessage\n');
+
+        await restService.getImportTaskFailedItemReport(config, id);
+
+        expect(restService.httpCore._get.mock.calls[0][1]).toMatch(
+          /\/import-task\/102\/failed-items\/report$/
+        );
+      }
+    );
+  });
+
   describe('iteratePages', () => {
     const collect = async (iterator) => {
       const pages = [];

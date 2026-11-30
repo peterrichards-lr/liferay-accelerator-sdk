@@ -22,7 +22,10 @@ const {
   normalizeApplicationBasePath,
   resolveConfigObjectName,
 } = require('../utils/misc.cjs');
-const { sanitizedERC } = require('../utils/normalize.cjs');
+const {
+  normalizeImportTaskId,
+  sanitizedERC,
+} = require('../utils/normalize.cjs');
 const { ErrorHandler } = require('../utils/expressErrorHandler.cjs');
 const { parse } = require('csv-parse/sync');
 
@@ -591,7 +594,7 @@ class LiferayRestService {
             processedItemsCount: 0,
           };
         }
-        const normalizedId = rawId.endsWith('.0') ? parseInt(rawId, 10) : rawId;
+        const normalizedId = normalizeImportTaskId(rawId);
         const result = await this.httpCore._get(
           config,
           PATH.IMPORT_TASK(normalizedId),
@@ -648,7 +651,7 @@ class LiferayRestService {
   async getImportTaskSubmittedContent(config, batchId) {
     const urlResponse = await this.httpCore._get(
       config,
-      PATH.IMPORT_TASK_SUBMITTED_CONTENT(batchId),
+      PATH.IMPORT_TASK_SUBMITTED_CONTENT(normalizeImportTaskId(batchId)),
       'import-task-submitted-content',
       'Failed to get import task submitted content',
       { headers: { Accept: '*/*' } }
@@ -691,7 +694,7 @@ class LiferayRestService {
   async getImportTaskFailedItemReport(config, batchId) {
     const csvContent = await this.httpCore._get(
       config,
-      PATH.IMPORT_TASK_ERROR_REPORT(batchId),
+      PATH.IMPORT_TASK_ERROR_REPORT(normalizeImportTaskId(batchId)),
       'import-task-error-report',
       'Failed to get import task error report',
       { headers: { Accept: 'application/octet-stream' } }

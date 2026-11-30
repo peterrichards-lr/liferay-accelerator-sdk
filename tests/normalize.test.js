@@ -2,6 +2,25 @@ import { describe, it, expect } from 'vitest';
 const normalize = require('../src/utils/normalize.cjs');
 
 describe('utils/normalize', () => {
+  describe('normalizeImportTaskId', () => {
+    it.each([
+      [102, '102'],
+      ['102', '102'],
+      ['102.0', '102'],
+      [' 102.00 ', '102'],
+      ['12345678901234567890.0', '12345678901234567890'],
+    ])('turns %j into %j', (input, expected) => {
+      expect(normalize.normalizeImportTaskId(input)).toBe(expected);
+    });
+
+    it.each([102.5, '102.5', 'simulated-batch', '', null, undefined])(
+      'keeps %j as given',
+      (input) => {
+        expect(normalize.normalizeImportTaskId(input)).toBe(input);
+      }
+    );
+  });
+
   describe('toBoolean', () => {
     it('should convert booleans and valid strings correctly', () => {
       expect(normalize.toBoolean(true)).toBe(true);
