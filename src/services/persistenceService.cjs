@@ -5,6 +5,7 @@ const path = require('path');
 
 const { ENV } = require('../utils/constants.cjs');
 const { resolveDbPath } = require('../utils/dbPath.cjs');
+const { normalizeImportTaskId } = require('../utils/normalize.cjs');
 
 class PersistenceService {
   constructor(ctx, dbPath) {
@@ -804,7 +805,7 @@ class PersistenceService {
     }
     if (downstreamBatchId !== undefined) {
       sets.push('downstream_batch_id = ?');
-      params.push(downstreamBatchId);
+      params.push(normalizeImportTaskId(downstreamBatchId));
     }
     if (processedCount !== undefined) {
       sets.push('processed_count = ?');
@@ -837,10 +838,16 @@ class PersistenceService {
     return this.getBatch(erc);
   }
 
+  /**
+   * Rows written before #321 hold an integral id as `"102.0"`, so the lookup
+   * matches that spelling too.
+   */
   async getBatchByDownstreamId(downstreamBatchId) {
+    const id = normalizeImportTaskId(downstreamBatchId);
     return this._get(
-      'SELECT * FROM workflow_batches WHERE downstream_batch_id = ?',
-      downstreamBatchId
+      'SELECT * FROM workflow_batches WHERE downstream_batch_id IN (?, ?)',
+      id,
+      `${id}.0`
     );
   }
 
